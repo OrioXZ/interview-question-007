@@ -1,1 +1,4 @@
 /* You can add global styles to this file, and also import other style files */
+body:has(app-it05 .dark-mode) {
+  background: #0a2024;
+}

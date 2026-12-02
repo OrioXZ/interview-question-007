@@ -1,20 +1,91 @@
-<div class="page" *ngIf="page() === 'home'">
-  <h1>IT05-1</h1>
-  <div class="latest">คิวล่าสุด: {{ queueNumber() || '00' }}</div>
-  <div class="actions">
-    <button class="btn primary" type="button" (click)="getQueue()" [disabled]="loading()">รับบัตรคิว</button>
-    <button class="btn" type="button" (click)="clearQueue()" [disabled]="loading()">ล้างคิว</button>
-  </div>
-</div>
+<main class="queue-page" [class.dark-mode]="darkMode()" lang="th">
+  @let themeAction = darkMode() ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด';
+  <button
+    class="button theme-toggle"
+    type="button"
+    [title]="themeAction"
+    [attr.aria-label]="themeAction"
+    (click)="toggleTheme()"
+  >
+    <span aria-hidden="true">{{ darkMode() ? '☀︎' : '☾' }}</span>
+  </button>
 
-<div class="page ticket" *ngIf="page() === 'ticket'">
-  <h1>IT05-2</h1>
-  <div class="queue-number">{{ queueNumber() }}</div>
-  <button class="btn primary" type="button" (click)="backHome()">กลับหน้ารับบัตรคิว</button>
-</div>
+  <section class="queue-panel queue-panel-home" aria-labelledby="queue-home-heading">
+    <h1 id="queue-home-heading" class="panel-heading">จุดรับบัตรคิว</h1>
+    <div class="content home">
+      <button
+        class="button issue-button"
+        type="button"
+        (click)="getQueue()"
+        [disabled]="saving()"
+      >
+        รับบัตรคิว
+      </button>
+      <div class="action-status">
+        <p role="status">{{ showingIssueProgress() ? 'กำลังออกบัตร…' : '' }}</p>
+        @if (actionError()) {
+          <p class="error" role="alert">{{ actionError() }}</p>
+        }
+      </div>
+      <button
+        class="button open-clear-button"
+        type="button"
+        (click)="clearDialog.showModal()"
+        aria-haspopup="dialog"
+        [disabled]="saving()"
+      >
+        ล้างคิว
+      </button>
+    </div>
+  </section>
 
-<div class="page ticket" *ngIf="page() === 'cleared'">
-  <h1>IT05-3</h1>
-  <div class="queue-number">00</div>
-  <button class="btn primary" type="button" (click)="backHome()">กลับหน้ารับบัตรคิว</button>
-</div>
+  @switch (rightPanel()) {
+    @case ('ticket') {
+      <section class="queue-panel queue-panel-detail" aria-labelledby="queue-ticket-heading">
+        <h2 id="queue-ticket-heading" class="panel-heading">บัตรคิวล่าสุด</h2>
+        <div class="content ticket" aria-live="polite">
+          <h3>หมายเลขคิว</h3>
+          @if (currentQueue(); as queue) {
+            <p class="queue-number">{{ queue.queue_number === '00' ? '—' : queue.queue_number }}</p>
+            @if (queue.issued_at; as issuedAt) {
+              <time [attr.datetime]="issuedAt">
+                วันที่ : {{ formatDate(issuedAt) }} เวลา {{ formatTime(issuedAt) }} น.
+              </time>
+            }
+          } @else if (readingCurrent()) {
+            <p>กำลังอ่านหมายเลขคิว…</p>
+          } @else if (queueError()) {
+            <p class="error" role="alert">{{ queueError() }}</p>
+          }
+        </div>
+      </section>
+    }
+    @case ('clear') {
+      <section class="queue-panel queue-panel-detail" aria-labelledby="queue-clear-heading">
+        <h2 id="queue-clear-heading" class="panel-heading">IT 05-3</h2>
+        <div class="content clear" aria-live="polite">
+          <h3>หมายเลขคิวปัจจุบัน</h3>
+          <p class="queue-number">{{ currentQueue()?.queue_number }}</p>
+        </div>
+      </section>
+    }
+  }
+
+  <dialog
+    #clearDialog
+    class="clear-dialog"
+    aria-labelledby="clear-dialog-title"
+    aria-describedby="clear-dialog-description"
+  >
+    <h2 id="clear-dialog-title">ยืนยันการล้างคิว</h2>
+    <p id="clear-dialog-description">หมายเลขคิวจะกลับเป็น 00 และบัตรถัดไปจะเริ่มที่ A0</p>
+    <div class="dialog-actions">
+      <button class="button cancel-clear-button" type="button" autofocus (click)="clearDialog.close()">
+        ยกเลิก
+      </button>
+      <button class="button confirm-clear-button" type="button" (click)="clearDialog.close(); clearQueue()">
+        ยืนยันล้างคิว
+      </button>
+    </div>
+  </dialog>
+</main>
